@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flood Portal Login</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<style>
+body{
+
+  margin: 0;
+  min-height: 100vh;
+background:
+  linear-gradient(
+    rgba(0,0,0,0.45),
+    rgba(0,0,0,0.45)
+  ),
+  url("R (1).jpg");
+
+  background-size: cover;
+  background-position: center;
+
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.box{
+  width:360px;
+  padding:30px;
+  border-radius:12px;
+
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(6px);
+
+  box-shadow: 0 15px 40px rgba(0,0,0,0.35);
+
+}
+
+h2{
+  text-align:center;
+}
+
+input{
+  width:100%;
+  padding:10px;
+  margin:10px 0;
+}
+
+button{
+  width:100%;
+  padding:10px;
+  background:#0079c1;
+  color:white;
+  border:none;
+  cursor:pointer;
+}
+
+button:hover{
+  background:#005e95;
+}
+
+.link{
+  text-align:center;
+  margin-top:10px;
+  color:#0079c1;
+  cursor:pointer;
+}
+
+#error{
+  color:red;
+  text-align:center;
+}
+
+.logo{
+  width:120px;       
+  max-width:100%;
+  height:auto;
+
+  display:block;
+  margin:0 auto 15px;
+}
+
+</style>
+</head>
+
+<body>
+<body>
+
+<div class="box">
+  <img src="logo.png" class="logo" alt="Flood Relief Logo">
+  <h2>🌊 FLOOD RELIEF PORTAL</h2>
+
+  <input type="email" id="email" placeholder="Email">
+  <input type="password" id="password" placeholder="Password">
+
+  <button onclick="login()">Login</button>
+
+  <div class="link" onclick="signup()">Sign Up</div>
+  <div id="error"></div>
+</div>
+
+<script>
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDAuN7CTCIKULigvS16o1CcPHCeTeWPrzY",
+  authDomain: "flood-portal-db.firebaseapp.com",
+  projectId: "flood-portal-db",
+  storageBucket: "flood-portal-db.firebasestorage.app",
+  messagingSenderId: "212040781370",
+  appId: "1:212040781370:web:1ea29fa3adeb2482612f03"
+};
+
+// 
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
+}
+
+const auth = firebase.auth();
+
+/* ===== LOGIN ===== */
+function login(){
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+
+  auth.signInWithEmailAndPassword(email, password)
+    .then(() => {
+      // MASUK PORTAL
+      window.location.href = "main.html";
+    })
+    .catch(err => {
+      document.getElementById("error").innerText = err.message;
+    });
+}
+
+/* ===== SIGN UP ===== */
+function signup(){
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+
+  auth.createUserWithEmailAndPassword(email, password)
+    .then(() => {
+      alert("Your account has been created successfully. Log in to get started.");
+    })
+    .catch(err => {
+      document.getElementById("error").innerText = err.message;
+    });
+}
+
+
+</script>
+
+</body>
+</html>

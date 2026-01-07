@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>MyGeoApp –Flood Relief Portal</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Leaflet Core Library -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <!-- Routing -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.css" />
+  <script src="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.js"></script>
+  <!-- Optional Tools -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.locatecontrol/dist/L.Control.Locate.min.css" />
+  <script src="https://unpkg.com/leaflet.locatecontrol/dist/L.Control.Locate.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-draw/dist/leaflet.draw.css" />
+  <script src="https://unpkg.com/leaflet-draw/dist/leaflet.draw.js"></script>
+  <link rel="stylesheet" href="https://api.mapbox.com/mapbox.js/plugins/leaflet-fullscreen/v1.0.1/leaflet.fullscreen.css" />
+  <script src="https://api.mapbox.com/mapbox.js/plugins/leaflet-fullscreen/v1.0.1/Leaflet.fullscreen.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-measure/dist/leaflet-measure.css" />
+  <script src="https://cdn.jsdelivr.net/npm/leaflet-measure/dist/leaflet-measure.min.js"></script>
+  <!-- Split.js Library for resizable panels -->
+  <script src="https://cdn.jsdelivr.net/npm/split.js/dist/split.min.js"></script>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; }
+    h3 { text-align: center; margin: 10px 0; }
+    @font-face {
+  font-family: 'GoldenVarsity';
+  src: url('golden_varsity/Golden Varsity Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+    /* Collapsible StoryMap/Dashboard panel buttons */
+    #toggleContainer {
+      position: absolute;
+      top: 20px;
+      left: 10px;
+      z-index: 1100;
+    }
+    #toggleContainer button {
+      margin-right: 5px;
+      padding: 6px 12px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    #toggleContainer button:hover { background: #0056b3; }
+    /* Flex container for StoryMap/Dashboard + Map */
+    #mapContainer {
+      display: flex;
+      width: 100%;
+      height: 90vh;
+/* Hover effect */
+.top-buttons button:hover {
+  background: #055109;
+  transform: translateY(-2px);
+}
+    }
+    /* Panels managed by Split.js */
+    #storyPanel, #map {
+      height: 100%;
+    }
+    /* Gutter style for Split.js */
+    .gutter {
+      background-color: #eee;
+      cursor: col-resize;
+      width: 8px;
+    }
+    /* StoryMap/Dashboard iframe wrapper */
+    #storyWrapper {
+      height: 100%;
+      width: 100%;
+    }
+    #storyWrapper iframe {
+      height: 100%;
+      width: 100%;
+      border: none;
+    }
+    .main-header {
+  background: #a9c7b4;   /* lembut macam contoh */
+  padding: 20px 10px;
+  text-align: center;
+  border-bottom: 2px solid #ccc;
+}
+.main-header h1 {
+  margin: 0;
+  font-size: 60 px;
+  font-weight: bold;
+  color:  #124604;     
+  letter-spacing: 2px;
+}
+.main-title {
+  font-family: 'akira_expanded', Arial, sans-serif;
+  font-size: 30px;
+  letter-spacing: 3px;
+  color: #055109;
+}
+@font-face {
+  font-family: 'Akira Expanded Demo.otf';
+  src: url('akira_expanded/Akira Expanded Demo.otf') format('truetype');
+}
+.main-title {
+  font-family: 'Akira Expanded Demo.otf';
+}
+.search-box {
+  margin-top: 15px;
+}
+.search-box label {
+  font-weight: bold;
+  margin-right: 8px;
+}
+.search-box input {
+  padding: 6px 10px;
+  width: 220px;
+  border-radius: 4px;
+  border: 1px solid #aaa;
+}
+.search-box button {
+  padding: 6px 14px;
+  margin-left: 6px;
+  border: none;
+  border-radius: 4px;
+  background: #055109;
+  color: white;
+  cursor: pointer;
+}
+.search-box button:hover {
+  background: #0056b3;
+}
+.weather-box{
+  position:absolute;
+  bottom:20px;
+  right:20px;
+  background:white;
+  padding:12px;
+  border-radius:8px;
+  box-shadow:0 0 10px rgba(0,0,0,0.3);
+  z-index:999;
+}
+.warning{
+  background:red;
+  color:white;
+}
+/* Hover effect */
+.top-buttons button:hover {
+  background: #055109;
+  transform: translateY(-2px);
+}
+/* Hover effect */
+.top-buttons button:hover {
+  background: #055109;
+  transform: translateY(-2px);
+}
+.top-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+.top-buttons button {
+  padding: 14px 30px;
+  font-size: 16px;
+  font-weight: bold;
+  border-radius: 10px;
+  background: #055109;
+  color: white;
+  border: none;
+}
+.basemap-btn {
+  position: fixed;
+  top: 120px;     /* bawah header */
+  right: 20px;
+  z-index: 2000;
+}
+.basemap-btn button {
+  padding: 10px 14px;
+  border: none;
+  border-radius: 8px;
+  background: #0b5ed7;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+/* Basemap popup */
+.basemap-popup {
+  display: none;
+  margin-top: 8px;
+  background: white;
+  padding: 10px;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+.basemap-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+.basemap-item img {
+  width: 50px;
+  height: 40px;
+  border-radius: 6px;
+  margin-right: 8px;
+  border: 2px solid transparent;
+}
+.basemap-item:hover img {
+  border-color: #0b5ed7;
+}
+  </style>
+</head>
+<body>
+  <!-- Buttons StoryMap + Dashboard -->
+  <header class="main-header">
+    <div id="toggleContainer" class="top-buttons">
+  <button id="btnStory">StoryMap</button>
+  <button id="btnDashboard">Dashboard</button>
+</div>
+  <div class="header-content">
+    <h1 class="main-title">FLOOD RELIEF PORTAL</h1>
+    <h1 class="main-title">EAST COAST ZONE OF MALAYSIA</h1>
+    <div class="search-box">
+      <label for="destination">Destination:</label>
+      <input type="text" id="destination" placeholder="Enter location">
+      <button id="btnNavigate">Navigate</button>
+    </div>
+</div>
+  </div>
+</header>
+  <!-- StoryMap/Dashboard + Map side by side -->
+  <div id="mapContainer">
+    <div id="storyPanel">
+      <div id="storyWrapper">
+        <iframe src="https://storymaps.arcgis.com/stories/8772778de2394fbba3ac4cd6671dab1d"></iframe>
+      </div>
+    </div>
+    <div id="map"></div>
+  <div id="basemapPopup" class="basemap-popup">
+    <div class="basemap-item" onclick="switchBasemap(osm)">
+      <img src="https://a.tile.openstreetmap.org/5/16/11.png">
+      <span>OpenStreetMap</span>
+    </div>
+    <div class="basemap-item" onclick="switchBasemap(topo)">
+      <img src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/5/16/11">
+      <span>Topographic</span>
+    </div>
+    <div class="basemap-item" onclick="switchBasemap(satellite)">
+      <img src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/5/16/11">
+      <span>Satellite</span>
+    </div>
+    <div class="basemap-item" onclick="switchBasemap(lightGray)">
+  <img src="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/5/16/11">
+  <span>Light Gray</span>
+</div>
+<div class="basemap-item" onclick="switchBasemap(darkGray)">
+  <img src="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/5/16/11">
+  <span>Dark Gray</span>
+</div>
+<div class="basemap-item" onclick="switchBasemap(terrain)">
+  <img src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/5/16/11">
+  <span>Terrain</span>
+</div>
+<div class="basemap-item" onclick="switchBasemap(natGeo)">
+  <img src="https://server.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/5/16/11">
+  <span>National Geographic</span>
+</div>
+<div class="basemap-item" onclick="switchBasemap(oceans)">
+  <img src="https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/16/11">
+  <span>Oceans</span>
+</div>
+  </div>
+</div>
+    <div id="weatherInfo" class="weather-box"></div>
+    <audio id="alarmSound" loop>
+  <source src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" type="audio/ogg">
+</audio>
+  </div>
+  <script>
+    // Toggle iframe between StoryMap and Dashboard
+    const iframePanel = document.querySelector('#storyPanel iframe');
+    document.getElementById('btnStory').onclick = function() {
+      iframePanel.src = "https://storymaps.arcgis.com/stories/8772778de2394fbba3ac4cd6671dab1d";
+    };
+    document.getElementById('btnDashboard').onclick = function() {
+      iframePanel.src = "https://www.arcgis.com/apps/dashboards/fe01a5635c3f4f5298e33da3fcb4a69d";
+    };
+    // Initialize Split.js after DOM is ready
+ document.addEventListener('DOMContentLoaded', function() {
+  Split(['#storyPanel', '#map'], {
+    sizes: [40, 60],
+    minSize: 200,
+    gutterSize: 8,
+    cursor: 'col-resize'
+  });
+  setTimeout(() => {
+  map.invalidateSize();
+}, 500);
+   // 🔥 FIX LEAFLET DRAG ISSUE
+  setTimeout(() => {
+    map.invalidateSize();
+  }, 300);
+});
+    // Map bounding box
+  map = L.map('map').setView([4.5, 101], 6);
+const apiKey = "03f6b43baff46d707985af262e8a32dc"; 
+let userLocation = null;
+let userMarker = null;
+let routeControl = null;
+function triggerFloodAlarm(rain) {
+  const alarm = document.getElementById("alarmSound");
+  alarm.play();
+  alert(
+    "🚨 FLOOD EMERGENCY ALERT 🚨\n" +
+    "Heavy rain detected: " + rain + " mm\n" +
+    "Please move to safe location immediately!"
+  );
+}
+// Dapatkan lokasi user
+navigator.geolocation.getCurrentPosition(success, error);
+function success(position) {
+  const lat = position.coords.latitude;
+  const lon = position.coords.longitude;
+  // 🔴 SIMPAN lokasi user
+  userLocation = L.latLng(lat, lon);
+  if (userMarker) {
+    map.removeLayer(userMarker);
+  }
+  userMarker = L.marker(userLocation).addTo(map)
+    .bindPopup("📍 You are here")
+    .openPopup();
+  map.setView(userLocation, 7);
+  fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`)
+    .then(res => res.json())
+    .then(data => {
+      const rain = data.rain ? data.rain['1h'] || 0 : 0;
+      const desc = data.weather[0].description;
+      const temp = data.main.temp;
+      // Marker cuaca
+      const weatherMarker = L.marker([lat, lon]).addTo(map);
+      weatherMarker.bindPopup(`
+        🌧️ Rain: ${rain} mm<br>
+        🌡️ Temp: ${temp} °C<br>
+        ☁️ Weather: ${desc}
+      `).openPopup();
+      // Alarm automatik bila hujan lebat
+     const box = document.getElementById("weatherInfo");
+box.innerHTML = `
+  <b>🌦️ Weather Status</b><br>
+  🌧️ Rain: ${rain} mm<br>
+  🌡️ Temp: ${temp} °C<br>
+  ☁️ ${desc}
+`;
+if (rain > 10) {
+  box.classList.add("warning");
+  box.innerHTML += `<br><b>🚨 FLOOD WARNING</b>`;
+  triggerFloodAlarm(rain);
+  navigateToNearestPPS();
+}
+    });
+}
+function error() {
+  alert("Location access denied");
+}
+    // Enable map interactions (FIX drag issue)
+map.dragging.enable();
+map.touchZoom.enable();
+map.doubleClickZoom.enable();
+map.scrollWheelZoom.enable();
+    const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+// ================================
+// 3️⃣ USER REPORT LAYER (INNOVATION)
+// ================================
+const userReports = new L.FeatureGroup();
+map.addLayer(userReports);
+
+
+
+    // Tools: Locate, Fullscreen, Measure
+    L.control.locate({ position: 'topleft', flyTo: true }).addTo(map);
+    L.control.fullscreen({ position: 'topleft' }).addTo(map);
+    L.control.measure({
+      position: 'topleft',
+      primaryLengthUnit: 'meters',
+      secondaryLengthUnit: 'kilometers',
+      primaryAreaUnit: 'sqmeters'
+    }).addTo(map);
+    // Drawing tools
+    const drawnItems = new L.FeatureGroup();
+    map.addLayer(drawnItems);
+    const drawControl = new L.Control.Draw({ edit: { featureGroup: drawnItems } });
+    map.addControl(drawControl);
+    map.on(L.Draw.Event.CREATED, function (e) {
+      const layer = e.layer;
+      drawnItems.addLayer(layer);
+      console.log("Drawn GeoJSON:", JSON.stringify(layer.toGeoJSON()));
+    });
+    // GeoServer WMS Layer
+    const wmsLayer = L.tileLayer.wms('http://localhost:8080/geoserver/floodreliefportal/wms', {
+      layers: 'floodreliefportal:pps,floodreliefportal:healthcare,floodreliefportal:locationeffect',
+      format: 'image/png',
+      transparent: true
+    }).addTo(map);
+    // ==========================
+    // Layer Groups untuk On/Off PPS, Healthcare, Location Effect
+    // ==========================
+    const ppsLayer = L.layerGroup().addTo(map);
+    const healthcareLayer = L.layerGroup().addTo(map);
+    const locationEffectLayer = L.layerGroup().addTo(map);
+    // Load PPS
+    fetch('http://localhost:8080/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=floodreliefportal:pps&outputFormat=application/json')
+      .then(res => res.json())
+      .then(data => {
+        L.geoJSON(data, {
+          pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius:6, fillColor:"red", color:"#000", fillOpacity:0.8 }),
+          onEachFeature: (f, l) => l.bindPopup(`<b>PPS</b><br>Name: ${f.properties.name || 'N/A'}`)
+        }).addTo(ppsLayer);
+      });
+    // Load Healthcare
+    fetch('http://localhost:8080/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=floodreliefportal:healthcare&outputFormat=application/json')
+      .then(res => res.json())
+      .then(data => {
+        L.geoJSON(data, {
+          pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius:6, fillColor:"blue", color:"#000", fillOpacity:0.8 }),
+          onEachFeature: (f, l) => l.bindPopup(`<b>Healthcare</b><br>Name: ${f.properties.name || 'N/A'}`)
+        }).addTo(healthcareLayer);
+      });
+    // Load Location Effect
+    fetch('http://localhost:8080/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=floodreliefportal:locationeffect&outputFormat=application/json')
+      .then(res => res.json())
+      .then(data => {
+        L.geoJSON(data, {
+          pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius:6, fillColor:"orange", color:"#000", fillOpacity:0.8 }),
+          onEachFeature: (f, l) => l.bindPopup(`<b>Location Effect</b><br>Name: ${f.properties.name || 'N/A'}`)
+        }).addTo(locationEffectLayer);
+      });
+// ==========================
+// Basemap ArcGIS
+// ==========================
+const topo = L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'
+);
+const satellite = L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+);
+const streets = L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'
+);
+const lightGray = L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+);
+const darkGray = L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+);
+const terrain = L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}'
+);
+const natGeo = L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}'
+);
+const oceans = L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}'
+);
+// ==========================
+// Overlay sahaja (checkbox)
+// ==========================
+const overlayMaps = {
+  "GeoServer (WMS)": wmsLayer,
+  "Drawn Features": drawnItems,
+  "PPS": ppsLayer,
+  "Healthcare": healthcareLayer,
+  "Location Effect": locationEffectLayer
+};
+
+// ==========================
+// DATA POPUP (WMS + DRAW)
+// ==========================
+const dataControl = L.control({ position: 'topright' });
+dataControl.onAdd = function () {
+  const div = L.DomUtil.create('div');
+  div.id = 'dataBox';
+  div.style.background = 'white';
+  div.style.padding = '10px';
+  div.style.borderRadius = '8px';
+  div.style.boxShadow = '0 0 10px rgba(0,0,0,0.3)';
+  div.style.display = 'none';
+  div.innerHTML = `
+    <b>📊 Map Data</b><br><br>
+    <input type="checkbox" id="wmsChk" checked>
+    GeoServer (WMS)<br>
+    <input type="checkbox" id="drawChk" checked>
+    Drawn Features
+  `;
+  L.DomEvent.disableClickPropagation(div);
+  return div;
+};
+dataControl.addTo(map);
+const dataBtn = L.control({ position: 'topright' });
+dataBtn.onAdd = function () {
+  const div = L.DomUtil.create('div');
+  div.innerHTML = `
+    <button style="
+      padding:10px;
+      background:#198754;
+      color:white;
+      border:none;
+      border-radius:6px;
+      cursor:pointer;
+      margin-bottom:6px;
+    ">
+      DATA
+    </button>
+  `;
+  div.onclick = function () {
+    const box = document.getElementById("dataBox");
+    box.style.display =
+      box.style.display === "none" ? "block" : "none";
+  };
+  return div;
+};
+dataBtn.addTo(map);
+// ==========================
+// LEGEND TOGGLE BUTTON
+// ==========================
+const legendControl = L.control({ position: 'topright' });
+legendControl.onAdd = function () {
+  const div = L.DomUtil.create('div');
+  div.style.background = 'white';
+  div.style.padding = '10px';
+  div.style.borderRadius = '8px';
+  div.style.boxShadow = '0 0 10px rgba(0,0,0,0.3)';
+  div.style.display = 'none';
+  div.id = 'legendBox';
+  div.innerHTML = `
+    <b>🗺️ Map Legend</b><br><br>
+    <input type="checkbox" id="ppsChk" checked>
+    <span style="color:red;">⬤</span> PPS<br>
+    <input type="checkbox" id="healthChk" checked>
+    <span style="color:red;">⬤</span> Healthcare<br>
+    <input type="checkbox" id="locChk" checked>
+    <span style="color:red;">⬤</span> Location Effect
+
+  `;
+  // STOP map click bila tekan legend
+  L.DomEvent.disableClickPropagation(div);
+  return div;
+};
+legendControl.addTo(map);
+const legendBtn = L.control({ position: 'topright' });
+
+legendBtn.onAdd = function () {
+  const div = L.DomUtil.create('div');
+
+  div.innerHTML = `
+    <button style="
+      padding:10px;
+      background:#0b5ed7;
+      color:white;
+      border:none;
+      border-radius:6px;
+      cursor:pointer;
+      margin-bottom:6px;
+    ">
+      LEGEND
+    </button>
+  `;
+
+  div.onclick = function () {
+    const box = document.getElementById("legendBox");
+    box.style.display =
+      box.style.display === "none" ? "block" : "none";
+  };
+
+  return div;
+};
+
+legendBtn.addTo(map);
+
+// ==========================
+// Custom Basemap Button Logic
+// ==========================
+let currentBasemap = osm;
+function toggleBasemap() {
+  const popup = document.getElementById("basemapPopup");
+  popup.style.display =
+    popup.style.display === "block" ? "none" : "block";
+}
+function switchBasemap(layer) {
+  map.removeLayer(currentBasemap);
+  map.addLayer(layer);
+  currentBasemap = layer;
+  // Tutup popup lepas pilih
+  document.getElementById("basemapPopup").style.display = "none";
+}
+// ==========================
+// ALARM WARNING (STEP 1 - BASIC)
+// ==========================
+const alarmBtn = L.control({ position: 'topright' });
+alarmBtn.onAdd = function () {
+  const div = L.DomUtil.create('div');
+  div.innerHTML = `
+    <button style="
+      padding:10px;
+      background:red;
+      color:white;
+      border:none;
+      border-radius:6px;
+      cursor:pointer;
+    ">
+      ALARM WARNING
+    </button>
+  `;
+  div.onclick = function () {
+    alert("🚨 FLOOD WARNING 🚨\nHeavy rain detected.\nPlease stay alert!");
+  };
+  return div;
+};
+alarmBtn.addTo(map);
+// ==========================
+// BASEMAP BUTTON (LEAFLET STYLE)
+// ==========================
+const basemapBtn = L.control({ position: 'topright' });
+basemapBtn.onAdd = function () {
+  const div = L.DomUtil.create('div');
+  div.innerHTML = `
+    <button style="
+      padding:10px;
+      background:#0b5ed7;
+      color:white;
+      border:none;
+      border-radius:6px;
+      cursor:pointer;
+      margin-top:6px;
+    ">
+      🗺 Basemap
+    </button>
+  `;
+  // ==========================
+// SOS HELP BUTTON (LEAFLET STYLE)
+// ==========================
+const sosBtn = L.control({ position: 'topright' });
+sosBtn.onAdd = function () {
+  const div = L.DomUtil.create('div');
+  div.innerHTML = `
+    <button style="
+      padding:10px;
+      background:#b30000;
+      color:white;
+      border:none;
+      border-radius:6px;
+      cursor:pointer;
+      margin-top:6px;
+    ">
+      🆘 SOS HELP
+    </button>
+  `;
+  div.onclick = function () {
+    sendSOS();
+  };
+  return div;
+};
+sosBtn.addTo(map);
+  div.onclick = function () {
+    toggleBasemap();
+  };
+  return div;
+};
+basemapBtn.addTo(map);
+function startNavigation() {
+  if (!userLocation) {
+    alert("❌ Location belum dapat. Sila allow GPS.");
+    return;
+  }
+  function navigateToNearestPPS() {
+  if (!userLocation) return;
+  let nearest = null;
+  let minDist = Infinity;
+  ppsLayer.eachLayer(layer => {
+    const d = userLocation.distanceTo(layer.getLatLng());
+    if (d < minDist) {
+      minDist = d;
+      nearest = layer.getLatLng();
+    }
+  });
+  if (nearest) {
+    L.Routing.control({
+      waypoints: [userLocation, nearest],
+      routeWhileDragging: false,
+      addWaypoints: false
+    }).addTo(map);
+    alert("🛟 Navigating to nearest PPS (Safe Shelter)");
+  }
+}
+  const destination = document.getElementById("destination").value;
+  if (!destination) {
+    alert("❌ Sila masukkan destinasi.");
+    return;
+  }
+  // Guna Nominatim untuk geocode destinasi
+  fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${destination}`)
+    .then(res => res.json())
+    .then(data => {
+      if (data.length === 0) {
+        alert("❌ Lokasi tak dijumpai.");
+        return;
+      }
+      const destLatLng = L.latLng(data[0].lat, data[0].lon);
+      // Buat route baru
+      routeControl = L.Routing.control({
+        waypoints: [
+          userLocation,
+          destLatLng
+        ],
+        routeWhileDragging: false,
+        show: false,
+        addWaypoints: false
+      }).addTo(map);
+        routeControl.on('routesfound', function (e) {
+      const route = e.routes[0];
+      const timeMin = Math.round(route.summary.totalTime / 60);
+      const distanceKm = (route.summary.totalDistance / 1000).toFixed(1);
+      console.log(`🚗 ETA: ${timeMin} min`);
+      console.log(`📏 Distance: ${distanceKm} km`);
+      // OPTIONAL: Papar dekat website
+      document.getElementById("weatherInfo").innerHTML += `
+        <hr>
+        🚗 <b>Navigation</b><br>
+        ⏱ ETA: ${timeMin} min<br>
+        📏 Distance: ${distanceKm} km
+      `;
+    });
+    });
+}
+function sendSOS() {
+  if (!userLocation) {
+    alert("❌ Location not detected");
+    return;
+  }
+  alert(
+    "🆘 SOS SENT\n" +
+    "Location:\n" +
+    userLocation.lat.toFixed(5) + ", " +
+    userLocation.lng.toFixed(5) +
+    "\nRescue team notified (simulation)"
+  );
+}
+/* =========================
+   BUTTON EVENT
+========================= */
+document.getElementById("btnNavigate")
+  .addEventListener("click", startNavigation);
+  // ==========================
+// DATA CHECKBOX LOGIC
+// ==========================
+document.addEventListener("change", function (e) {
+  if (e.target.id === "wmsChk") {
+    e.target.checked ? map.addLayer(wmsLayer) : map.removeLayer(wmsLayer);
+  }
+  if (e.target.id === "drawChk") {
+    e.target.checked ? map.addLayer(drawnItems) : map.removeLayer(drawnItems);
+  }
+});
+</script>
+</body>
+</html>
